@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Jeu des cris Pokémon</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-900 text-white flex flex-col items-center justify-center min-h-screen">
+
+  <!-- MENU -->
+  <div id="menu" class="text-center">
+    <h1 class="text-4xl font-bold mb-6">🔊 Jeu des cris Pokémon</h1>
+    <button onclick="startGame()" class="bg-purple-500 px-6 py-3 rounded-xl">Commencer</button>
+  </div>
+
+  <!-- GAME -->
+  <div id="game" class="hidden text-center">
+    <h2 class="text-2xl mb-4">🔊 Devine le Pokémon</h2>
+
+    <div id="pokemon-container" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6"></div>
+
+    <button onclick="generatePokemons()" class="bg-yellow-500 px-6 py-3 rounded-xl mb-4">Relancer</button><br>
+    <button onclick="goBack()" class="bg-red-500 px-6 py-2 rounded-xl">Retour menu</button>
+  </div>
+
+  <script>
+    let currentPokemons = [];
+
+    function startGame() {
+      document.getElementById('menu').classList.add('hidden');
+      document.getElementById('game').classList.remove('hidden');
+      generatePokemons();
+    }
+
+    function goBack() {
+      document.getElementById('menu').classList.remove('hidden');
+      document.getElementById('game').classList.add('hidden');
+    }
+
+    async function fetchPokemon(id) {
+      const response = await fetch(`https://pokeapi.co/api/v2/pokemon/${id}`);
+      return await response.json();
+    }
+
+    function getRandomId() {
+      return Math.floor(Math.random() * 1025) + 1;
+    }
+
+    async function generatePokemons() {
+      const container = document.getElementById('pokemon-container');
+      container.innerHTML = '';
+      currentPokemons = [];
+
+      for (let i = 0; i < 3; i++) {
+        const pokemon = await fetchPokemon(getRandomId());
+        currentPokemons.push({ data: pokemon, revealed: false });
+      }
+
+      render();
+    }
+
+    function revealPokemon(index) {
+      currentPokemons[index].revealed = true;
+      render();
+    }
+
+    function render() {
+      const container = document.getElementById('pokemon-container');
+      container.innerHTML = '';
+
+      currentPokemons.forEach((entry, index) => {
+        const pokemon = entry.data;
+        const revealed = entry.revealed;
+
+        const card = document.createElement('div');
+        card.className = "bg-gray-800 p-4 rounded-xl text-center";
+
+        let content = `
+          <audio controls class="mx-auto mb-2">
+            <source src="https://play.pokemonshowdown.com/audio/cries/${pokemon.name}.mp3">
+          </audio>
+        `;
+
+        if (revealed) {
+          content += `
+            <img src="${pokemon.sprites.front_default}" class="mx-auto mb-2">
+            <h3 class="capitalize text-lg font-semibold">${pokemon.name}</h3>
+            <p>#${pokemon.id}</p>
+          `;
+        } else {
+          content += `<p class="text-gray-400 mb-2">???</p>`;
+        }
+
+        content += `
+          <button onclick="revealPokemon(${index})" class="mt-2 bg-green-500 px-4 py-2 rounded-xl">
+            Révéler
+          </button>
+        `;
+
+        card.innerHTML = content;
+        container.appendChild(card);
+      });
+    }
+  </script>
+
+</body>
+</html>
